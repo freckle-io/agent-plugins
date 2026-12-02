@@ -27,6 +27,8 @@ other config fields. Select only a credential whose `status` is exactly `authori
 use managed access only when the node contract supports it and the user chooses it. Use the Workflow cost
 estimate for Freckle credit cost; charges from a customer-owned provider account are separate.
 
+The list ends with an `http` row that counts Workspace HTTP credentials for `httpRequest` nodes; select those through [Custom HTTP APIs](#custom-http-apis).
+
 Apify Run Actor supports Freckle-managed access and BYOK. Omit `credentialId` for managed access; set the exact
 authorized Apify `credentialId` for BYOK. Apply the [Workflow credit-cost rules](workflow/credit-cost.md) for the
 Freckle credit calculation and customer-owned provider charges. Keep a selected BYOK
@@ -100,7 +102,7 @@ Resolve an `httpRequest` node's `credentialId` against its destination:
 2. Run `freckle http-credentials list --json` and match that destination against each credential's public `allowedDomains` policy. An `all_public_domains` policy matches any public HTTP(S) destination. A `restricted` policy matches when a target's scheme, port, and hostname match (an omitted port means 443 for HTTPS and 80 for HTTP); an exact target matches only that host, and `includeSubdomains: true` also matches hostname labels below it, never lookalike suffixes.
 3. Apply the match count: exactly one authorized match → select it automatically; multiple matches → ask the user to choose; none → tell the user a credential for that destination is needed and open the [setup form](#browser-only-secret-entry).
 
-Put only the saved `credentialId` from a fresh list result in the Workflow config.
+Put only the saved `credentialId` from a fresh list result in the Workflow config. `workflow draft validate` re-checks each `httpRequest` step whose URL has a static scheme, host, and port: it fails, naming the step, `credentialId`, host, and allowed domains, when the credential is not in the workspace or its policy does not cover the host. On that failure, repeat the match above and correct the `credentialId`.
 
 ### Browser-only secret entry
 
