@@ -1,6 +1,6 @@
 # List Building
 
-A List is a Workbook whose Dataset is filled by an import from a provider search. The `list` commands manage the whole import, including search paging, checkpoints, and resume; do not assemble a Workflow or Dataset connection for the import itself — follow-ups come afterwards through [From List to Workbook](#from-list-to-workbook).
+A List is a Dataset filled by an import from a provider search, in a new Workbook or in an existing one. The `list` commands manage the whole import, including search paging, checkpoints, and resume; do not assemble a Workflow or Dataset connection for the import itself — follow-ups come afterwards through [From List to Workbook](#from-list-to-workbook).
 
 ## Providers
 
@@ -20,11 +20,14 @@ When the request names no provider, present the matching entity rows from this t
 Resolve the org by the shared rules in [SKILL.md](SKILL.md#shared-operating-rules). Before creating anything, pin:
 
 - the list name;
-- the Workbook description;
+- the destination: a new Workbook, a new Dataset in an existing Workbook, or more entries in an existing List;
+- the Workbook or Dataset description;
 - the provider and entity from the table above;
 - every provider filter;
 - the requested entry limit; and
 - whether the user wants provider work to start after creation.
+
+One project keeps one Workbook. When a request needs several searches — per region, account batch, or persona — create the first List, then pass its `workbookId` as `--workbook-id` to every later build so each search becomes its own Dataset in that Workbook. When the user names an existing Workbook, pass its id from the first build. To add more entries with a List's saved filters, pass its `datasetId` as `--dataset-id`; a search with different filters is a new Dataset through `--workbook-id`.
 
 Show those choices in a compact filter table that includes the selected provider's cost shape below. Ask for plan approval and the preview-or-create choice in one response, phrased as one natural question a colleague would ask — the two paths woven into the sentence, the recommendation stated in passing, and an open invitation to tweak the plan. The question offers two paths:
 
@@ -56,7 +59,7 @@ Apollo's preview returns up to 10 normalized search-only people showing name wit
 
 Compose the command from the selected command's `--help`, passing the approved filters and creation metadata. A preview can run before the name is settled; keep passing the approved name once pinned. Prefer `--json` for programmatic use. For filters beyond the inline flags, load the selected provider reference and preserve the approved JSON object exactly.
 
-- Creation is not idempotent. After an uncertain create failure, check for the Workbook before repeating the build.
+- Creation is not idempotent. After an uncertain create failure, check for the Workbook or Dataset before repeating the build.
 - Choose a stable `--run-request-id` for each import and retain it across retries and agent handoffs. Follow the CLI's retry command, retaining the resolved `--org-id`, any authentication overrides, and `--json` when used originally.
 
 ## Approved preview or immediate creation
@@ -104,6 +107,7 @@ A chosen follow-up treats the List Workbook as an existing target: follow [REFIN
 - [ ] The approved filters — or their user-directed revisions — were sent with `--preview` only after the user chose the preview path; every returned compact preview entry, `totalEntries`, and `estimatedCreditCost` were shown for each preview.
 - [ ] After a preview, an unambiguous go-ahead approved full creation or import; a stop ended the route without creation.
 - [ ] Immediate creation followed only the combined gate's unambiguous run-intent choice; post-preview creation followed only the distinct informed approval.
+- [ ] Every List after a project's first, and every List for a named existing Workbook, was built with `--workbook-id`; more entries for an existing List used `--dataset-id`.
 - [ ] Every run used a stable request ID retained through any uncertain failure, and no uncertain create was repeated before checking for its Workbook.
 - [ ] Every started import reached `completed` or `failed`, and only returned status, progress, and public failure fields were reported.
 - [ ] Completed results were inspected from the returned Dataset, and the created Workbook link was delivered together with the entity's follow-up offers; a chosen follow-up routed through [REFINE.md](REFINE.md) (or [SIGNALS.md](SIGNALS.md) for monitoring).
