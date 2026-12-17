@@ -61,7 +61,7 @@ freckle workbook dataset hubspot inspect <workbook-id> <source-id>
 freckle workbook dataset hubspot fetch-next-batch <workbook-id> <source-id> --request-id <stable-request-id>
 ```
 
-Every entry enters through a source — `manual`, `csv_upload`, `webhook`, `hubspot`, `salesforce`, `attio`, `snowflake`, `datamoon`, `signal`, `apollo_company_search`, `apollo_people_search`, `ai_ark_company_search`, `ai_ark_people_search`, `workflow_output`, or `workflow_node` — and carries a **source key** that identifies its logical record within the Dataset. A Dataset is the entry container and may have multiple configured sources; each entry belongs to exactly one. Repeat-key behavior depends on the source:
+Every entry enters through a source — `manual`, `csv_upload`, `webhook`, `hubspot`, `salesforce`, `attio`, `snowflake`, `signal`, `apollo_company_search`, `apollo_people_search`, `ai_ark_company_search`, `ai_ark_people_search`, `workflow_output`, or `workflow_node` — and carries a **source key** that identifies its logical record within the Dataset. A Dataset is the entry container and may have multiple configured sources; each entry belongs to exactly one. Repeat-key behavior depends on the source:
 
 - CSV: choose a stable `--key-column` when repeated imports should update the same logical records.
 - Webhook: key is the value at `--key-path` (JSON Pointer) in each posted record; must be a non-empty scalar.
@@ -69,7 +69,6 @@ Every entry enters through a source — `manual`, `csv_upload`, `webhook`, `hubs
 - Salesforce: key identifies the Salesforce org, object type, and record id; later Salesforce imports update the same logical records instead of duplicating them. Records no longer returned by Salesforce remain in the Dataset, except in a `--mirror` list-view source, which requests deletion for records that left the list view.
 - Attio: key identifies the Attio workspace, object, and record id; a later `attio sync` or scheduled import adds the records created in Attio since the last import without duplicating or touching existing ones. Records edited or deleted in Attio stay in the Dataset as they were imported.
 - Snowflake: choose a stable `--key-column` when repeated imports should update the same logical records; without one every row becomes a new entry. Rows that left the query's result remain in the Dataset. A Snowflake mirror keeps its own keys, apart from every other source's: a refresh adds and requests deletion of only the entries that mirror wrote, and a row edited in Snowflake keeps the values it was added with.
-- Competitor website tracking (`datamoon`): key is the visitor's contact id, so a person who visits on several days stays one entry. Entries stay in the Dataset after tracking stops.
 - Manual entries: keyed by their own id; `entry update` replaces the value and bumps the version.
 - Workflow node entries: written by Push to Dataset through one reused `workflow_node` source per Dataset; their keys identify the producing Workflow Run, node, and array index. Repeating the same run/node/index reuses the entry; a separate run has distinct keys. See [workflow/push-to-dataset.md](workflow/push-to-dataset.md).
 
@@ -156,23 +155,6 @@ Read the selected command's `--help` before composing any `snowflake` command. H
 - [ ] `snowflake preview` exited 0 on the query file, and its columns and sample rows were checked against what the user approved.
 - [ ] `snowflake import` ran with that same file, unchanged since the preview.
 - [ ] The import's source reached `config.import.status` `done`; on `failed`, its `config.import.error` was reported and no entries were relied on.
-
-### Competitor website tracking
-
-Read the selected command's `--help` before composing any `datamoon` command. Help owns syntax, examples, constraints, and output shapes.
-
-| Goal | Command |
-| --- | --- |
-| Collect the companies and people visiting competitor websites into a new Dataset, imported daily | `freckle workbook dataset datamoon create` |
-| Check the tracked domains, visitor filters, credits charged, and the import schedule | `freckle workbook dataset datamoon inspect` |
-| Change which visitors are imported, such as only senior people or only certain countries | `freckle workbook dataset datamoon update-filters` |
-| Import visitors now instead of at the daily time | `freckle workbook dataset datamoon fetch-next-batch` |
-| Stop tracking | `freckle workbook dataset datamoon delete` |
-
-- `datamoon create` always creates a new Dataset and charges 1 credit per distinct domain the moment tracking starts. State the domains and that cost, and get the user's approval before running it.
-- Track only domains the user named. `www.` is ignored, but every other subdomain is its own domain and its own credit.
-- Visitor filters (`--filters-json`) narrow which visitors each import keeps, by job title, seniority, department, location, company size, industry and similar profile fields. Seniority, job level, department, job function, persona, employee range and revenue range take only the values listed in `--help`; countries are two-letter codes such as `US`. Changing filters costs nothing; the next import covers the whole lookback again with the new filters, and visitors already imported stay.
-- `datamoon delete` refunds nothing, and tracking the same domains again charges them again; confirm with the user before deleting.
 
 ## Field catalogs
 
